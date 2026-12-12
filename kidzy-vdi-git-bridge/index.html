@@ -701,7 +701,7 @@
         '    $prevEap = $ErrorActionPreference',
         "    $ErrorActionPreference = 'Continue'",
         '    try {',
-        '      & git @GitArgs',
+        '      & git @GitArgs | Out-Host',
         '      return $LASTEXITCODE',
         '    } finally {',
         '      $ErrorActionPreference = $prevEap',
