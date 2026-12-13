@@ -550,7 +550,7 @@
         '_s(){ printf "${cS}[%s/%s] %s${cR}\\n" "$1" "$2" "$3";};_o(){ printf "${cO}✔ %s${cR}\\n" "$1";};_w(){ printf "${cW}! %s${cR}\\n" "$1";};_e(){ printf "${cE}✖ %s${cR}\\n" "$1" >&2;};_d(){ printf "${cD}  %s${cR}\\n" "$1";}',
         '_q(){ _x="";if ! _x=$(git "$@" 2>&1);then [ -n "$_x" ]&&printf "%s\\n" "$_x" >&2;return 1;fi;};_el(){ printf "%ss" "$(($(date +%s)-b0))";}',
         'git rev-parse --show-toplevel >/dev/null 2>&1||{ _e "Run inside your local project repo.";exit 1;}',
-        `bDl="$HOME/Downloads";bB=${shQ(branch)};bZ="$bDl/"${shQ(zipName)};bEo=${shQ(originUrl)}`,
+        `bDl="$HOME/Downloads";bB=${shQ(branch)};bZn=${shQ(zipName)};bZ="$bDl/$bZn";bEo=${shQ(originUrl)}`,
         'bOr=$(git remote get-url origin 2>/dev/null)||{ _e "No origin remote.";exit 1;}',
         'bOr="${bOr%/}";bEo="${bEo%/}";[ "${bOr%.git}" = "${bEo%.git}" ]||{ _e "origin mismatch. No refs changed.";exit 1;}',
         'git check-ref-format "refs/heads/$bB" >/dev/null 2>&1||{ _e "Invalid branch name.";exit 1;}'
@@ -579,7 +579,8 @@
         'bCr=$(git config --get "branch.$bB.remote")||bCr="";bCm=$(git config --get "branch.$bB.merge")||bCm="";bRr="refs/remotes/origin/$bB"',
         '[ -z "$bCr" ]||[ "$bCr" = origin ]||{ _e "Different upstream; preserved.";exit 1;}',
         '[ -z "$bCm" ]||[ "$bCm" = "refs/heads/$bB" ]||{ _e "Tracks different branch; preserved.";exit 1;}',
-        '[ -f "$bZ" ]||{ _e "Missing ZIP: $bZ";exit 1;}',
+        'bSt="${bZn%.zip}";bZ="";for _d in "$bDl" "$HOME/Desktop";do [ -d "$_d" ]&&while IFS= read -r _p;do [ -z "$bZ" ]||[ "$_p" -nt "$bZ" ]&&bZ="$_p";done < <(find "$_d" -maxdepth 1 -type f \\( -name "$bZn" -o -name "$bSt ([0-9]*).zip" \\) 2>/dev/null);done',
+        '[ -n "$bZ" ]||{ _e "Missing ZIP: $bZn";exit 1;}',
         '[ -z "$(git status --porcelain)" ]||{ _e "Commit or stash local changes first.";exit 1;}',
         '_s 2 5 "Extracting & verifying ZIP..."',
         'bT=$(mktemp -d "${TMPDIR:-/tmp}/kb.XXXXXX");unzip -q "$bZ" -d "$bT";bOf="$bT/bridge-origin.txt"',
@@ -590,24 +591,24 @@
         '_q fetch --no-tags "$bBn" "$bRr";bIn=$(git rev-parse --verify "FETCH_HEAD^{commit}")',
         'bOl=$(git rev-parse --verify "$bRr" 2>/dev/null)||bOl=""',
         'if [ -n "$bOl" ];then _mb "$bOl" "$bIn"||{ _e "Snapshot older or divergent.";exit 1;};fi',
-        '_s 4 5 "Integrating $bB..."',
-        'bFn="_o";bMg="Imported $bB & synced origin/$bB.";bDs=""',
+        '_s 4 5 "Integrate $bB"',
+        'bFn="_o";bMg="Imported $bB.";bDs=""',
         'if _sr "refs/heads/$bB";then',
         '  _q checkout "$bB";bL=$(git rev-parse --verify HEAD)',
-        '  if [ "$bL" = "$bIn" ];then bMg="$bB up to date with origin/$bB.";bDs="0 new"',
-        '  elif _mb "$bL" "$bIn";then bIc=$(_rc "$bL..$bIn");_q merge --ff-only "$bIn";bMg="Imported $bB (fast-forwarded).";bDs="$bIc integrated"',
-        '  elif _mb "$bIn" "$bL";then bLc=$(_rc "$bIn..$bL");bFn="_w";bMg="Synced origin/$bB; local $bB ahead by $bLc.";bDs="0 in | $bLc local"',
+        '  if [ "$bL" = "$bIn" ];then bMg="$bB up to date.";bDs="0 new"',
+        '  elif _mb "$bL" "$bIn";then bIc=$(_rc "$bL..$bIn");_q merge --ff-only "$bIn";bMg="Imported $bB (FF).";bDs="$bIc integrated"',
+        '  elif _mb "$bIn" "$bL";then bLc=$(_rc "$bIn..$bL");bFn="_w";bMg="Synced origin/$bB; ahead ($bLc).";bDs="0 in | $bLc local"',
         '  else bIc=$(_rc "$bL..$bIn");bLc=$(_rc "$bIn..$bL")',
-        '    if _q merge --no-edit "$bIn";then bMg="Merged snapshot into $bB cleanly.";bDs="$bIc in | $bLc local"',
+        '    if _q merge --no-edit "$bIn";then bMg="Merged into $bB.";bDs="$bIc in | $bLc local"',
         '    else bCf=$(git diff --name-only --diff-filter=U 2>/dev/null||true)',
         '      _e "Merge conflict. Active merge state preserved."',
         '      [ -n "$bCf" ]&&printf "%s\\n" "$bCf"|while IFS= read -r _f;do _d "Conflicted: $_f";done >&2',
-        '      _w "Resolve conflicts in Android Studio (Git -> Resolve Conflicts) & commit merge."',
+        '      _w "Resolve in Android Studio (Git -> Resolve Conflicts) & commit."',
         '      _d "ZIP preserved: $bZ | $(_el)";exit 1',
         '    fi',
         '  fi',
-        'else bIc=$(_rc "$bIn");_q checkout -b "$bB" "$bIn";bMg="Imported $bB & synced origin/$bB (created).";bDs="$bIc integrated";fi',
-        '_s 5 5 "Syncing tracking & cleaning up..."',
+        'else bIc=$(_rc "$bIn");_q checkout -b "$bB" "$bIn";bMg="Imported $bB (new).";bDs="$bIc integrated";fi',
+        '_s 5 5 "Sync & cleanup"',
         'git update-ref -m "Git Bridge: imported snapshot" "$bRr" "$bIn" "${bOl:-}"',
         '_q branch --set-upstream-to="origin/$bB" "$bB";rm -f "$bZ"',
         '"$bFn" "$bMg";_d "$bDs | $(_el)"',
@@ -615,53 +616,58 @@
       ]).join('\n');
     }
 
-    function psGitHelper({ needG = false, needC = false, needT = false, needSr = false } = {}) {
+    function psGitHelper({ needG = false, needC = false, needT = false, needSr = false, needDl = false, needFz = false } = {}) {
       const lines = [
-        '$t0=Get-Date;$kz=0',
+        '$t0=Get-Date;$kz=0;$ep=$env:USERPROFILE',
         'function p($m,$c=\'DarkGray\'){Write-Host $m -F $c};function s($n,$t,$m){p "[$n/$t] $m" Cyan}',
         'function el{"{0:0.0}s"-f((Get-Date)-$t0).TotalSeconds};function f($m){if($kz){$m+=" Kept ZIP."};p "✖ $m" Red;throw $m}',
         'function lp($p){Test-Path $p}',
         'function _g($b){$p=$ErrorActionPreference;$ErrorActionPreference=\'Continue\';try{&$b}finally{$ErrorActionPreference=$p}}',
-        'function q($m,[string[]]$a){_g{$r=(& git @a 2>&1)|Out-String;if($LASTEXITCODE){if($r.Trim()){p $r.Trim() Red};f $m}}}',
-        'function o($m,[string[]]$a){_g{$r=(& git @a 2>$null)|Out-String;$script:gc=$LASTEXITCODE;if($gc -and $m){f $m};$r.Trim()}}',
-        'function rc($r){o "" (\'rev-list\',\'--count\',$r)};function nrm([string]$u){$u.TrimEnd(\'/\') -replace \'\\.git$\',\'\'}'
+        'function o($m,$a,$e){_g{$r=$(if($e){& git @a 2>&1}else{& git @a 2>$null})|Out-String;$script:gc=$LASTEXITCODE;if($gc -and $m){if($e -and $r.Trim()){p $r.Trim() Red};f $m};if(!$e){$r.Trim()}}}',
+        'function q($m,$a){o $m $a 1};function rc($r){o "" (\'rev-list\',\'--count\',$r)}'
       ];
-      if (needC || needG) lines.push('function c([string[]]$a){if($cr){$a=@(\'-c\',$cr)+$a};_g{& git @a|Out-Host;$LASTEXITCODE}}');
-      if (needG) lines.push('function g($m,[string[]]$a){if(c $a){f $m}}');
+      if (needC && needG) lines.push('function c($a){$a=@(\'-c\',\'credential.protectUnencryptedRemotes=false\')+$a;_g{& git @a|Out-Host;$LASTEXITCODE}}');
+      else if (needC) lines.push('function c($a){_g{& git @a|Out-Host;$LASTEXITCODE}}');
+      if (needG) lines.push('function g($m,$a){if(c $a){f $m}}');
       if (needT) {
-        let tLine = 'function t([string[]]$a){_g{& git @a 2>$null|Out-Null;$LASTEXITCODE -eq 0}};function mb($a,$b){t (\'merge-base\',\'--is-ancestor\',$a,$b)};function rv($m,$r,$d){$a=@(\'rev-parse\',\'--verify\',$r);if($d){$a=@(\'-C\',$d)+$a};o $m $a}';
+        let tLine = 'function t($a){$null=o "" $a;$script:gc -eq 0};function mb($a,$b){t (\'merge-base\',\'--is-ancestor\',$a,$b)}';
         if (needSr) tLine += ';function sr($r){t (\'show-ref\',\'--verify\',\'--quiet\',$r)}';
         lines.push(tLine);
       }
+      if (needDl) lines.push('function dl{try{$d=(New-Object -Com Shell.Application).NameSpace(\'shell:Downloads\').Self.Path;if($d -and (lp $d)){return $d}}catch{};"$ep\\Downloads"}');
+      if (needFz) lines.push('function fz($b,$r,$d){$k=try{(New-Object -Com Shell.Application).NameSpace(\'shell:Downloads\').Self.Path}catch{};$h=@($k,$d,"$ep\\Downloads","$ep\\Desktop"|?{$_ -and (lp $_)}|%{gci $_ "$b*.zip" -File -EA 0}|?{$_.Name -match $r}|sort LastWriteTime);if($h){return $h[-1].FullName};f "No $b.zip"}');
       return lines;
     }
 
     function windowsHostCommand(mode, branch, bundleName, zipName, originUrl = projects[currentProject].cloneUrl) {
       const psQ = v => "'" + v.replace(/'/g, "''") + "'";
+      const stem = zipName.replace(/\.zip$/i, '');
+      const zipRe = '^' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: \\(\\d+\\))?\\.zip$';
       const isPull = mode !== 'push';
       const setup = [
         '&{',
         "$ErrorActionPreference='Stop'"
-      ].concat(psGitHelper({ needC: isPull, needT: isPull, needSr: isPull })).concat([
+      ].concat(psGitHelper({ needC: isPull, needT: isPull, needSr: isPull, needDl: !isPull, needFz: isPull })).concat([
         'try{',
-        'q "Run in repo." (\'rev-parse\',\'--show-toplevel\')',
-        `$br=${psQ(branch)};$zp="$env:USERPROFILE\\Downloads\\"+${psQ(zipName)};$eo=${psQ(originUrl)};$rh="refs/heads/$br"`,
-        'if((nrm (o "No origin." (\'remote\',\'get-url\',\'origin\'))) -cne (nrm $eo)){f "origin mismatch."}',
-        'q "Bad branch." (\'check-ref-format\',$rh)'
+        'q "Run in repo" (\'rev-parse\',\'--show-toplevel\')',
+        `$br=${psQ(branch)};$eo=${psQ(originUrl)};$nu=$eo -replace '(\\.git)?/*$','';$rh="refs/heads/$br"`,
+        'if(((o "No origin" (\'remote\',\'get-url\',\'origin\')) -replace \'(\\.git)?/*$\',\'\') -cne $nu){f "Origin mismatch"}',
+        'q "Bad branch" (\'check-ref-format\',$rh)'
       ]);
       if (!isPull) {
         return setup.concat([
-          's 1 4 "Checking $br..."',
-          'q "Branch missing: $br" (\'show-ref\',\'--verify\',\'--quiet\',$rh)',
+          `$zp="$(dl)\\"+${psQ(zipName)}`,
+          's 1 4 "Check $br"',
+          'q "Missing: $br" (\'show-ref\',\'--verify\',\'--quiet\',$rh)',
           '$ac=rc "refs/remotes/origin/$br..$rh";$tc=rc $rh;if($script:gc -ne 0){$ac=$tc}',
-          's 2 4 "Creating bundle..."',
-          '$tp="$([IO.Path]::GetTempPath())kb-$([guid]::NewGuid())";$null=ni $tp -ItemType Directory',
+          's 2 4 "Create bundle"',
+          '$tp="$env:TEMP\\kb-$([guid]::NewGuid())";$null=ni $tp -ItemType Directory',
           `$bn="$tp\\"+${psQ(bundleName)}`,
-          'q "Bundle fail." (\'bundle\',\'create\',\'-q\',$bn,$rh);q "Bad bundle." (\'bundle\',\'verify\',$bn)',
-          's 3 4 "Packaging ZIP..."',
+          'q "Bundle fail" (\'bundle\',\'create\',\'-q\',$bn,$rh);q "Bad bundle" (\'bundle\',\'verify\',$bn)',
+          's 3 4 "Package ZIP"',
           '$of="$tp\\bridge-origin.txt";[IO.File]::WriteAllText($of,$eo);$sz="$tp\\t.zip"',
           'Compress-Archive @($bn,$of) $sz;mi $sz $zp -Force',
-          's 4 4 "Ready.";p "✔ Saved $zp" Green',
+          's 4 4 "Ready";p "✔ Saved $zp" Green',
           'p "  Branch: $br | Sync: $ac (total: $tc) | $(el)"',
           'p "  Send ZIP via Talk & run VDI command."',
           '}finally{if($tp -and (lp $tp)){ri $tp -Recurse -Force -EA 0}}',
@@ -669,43 +675,43 @@
         ]).join('\n');
       }
       return setup.concat([
-        's 1 5 "Check repo & upstream"',
+        's 1 5 "Check repo"',
         '$rr="refs/remotes/origin/$br"',
-        '$rc2=o "" (\'config\',\'--get\',"branch.$br.remote");if($script:gc -gt 1){f "Upstream error."}',
-        '$mc=o "" (\'config\',\'--get\',"branch.$br.merge");if($script:gc -gt 1){f "Upstream error."}',
-        'if($rc2 -and $rc2 -cne \'origin\'){f "Bad upstream remote."}',
-        'if($mc -and $mc -cne $rh){f "Bad upstream branch."}',
-        'if(!(lp $zp)){f "No ZIP: $zp"};$kz=1',
-        'if(o "Status fail." (\'status\',\'--porcelain\')){f "Dirty working tree."}',
+        '$rc2=o "" (\'config\',\'--get\',"branch.$br.remote");if($script:gc -gt 1){f "Upstream error"}',
+        '$mc=o "" (\'config\',\'--get\',"branch.$br.merge");if($script:gc -gt 1){f "Upstream error"}',
+        'if($rc2 -and $rc2 -cne \'origin\'){f "Bad upstream remote"}',
+        'if($mc -and $mc -cne $rh){f "Bad upstream branch"}',
+        `$zp=fz ${psQ(stem)} ${psQ(zipRe)} "$ep\\Downloads";$kz=1`,
+        'if(o "Status fail" (\'status\',\'--porcelain\')){f "Dirty working tree"}',
         's 2 5 "Verify ZIP"',
-        '$tp="$([IO.Path]::GetTempPath())kb-$([guid]::NewGuid())";Expand-Archive $zp $tp -Force',
-        '$of="$tp\\bridge-origin.txt";if(!(lp $of)){f "Missing identity."}',
-        'if((nrm (gc $of)) -cne (nrm $eo)){f "Wrong ZIP."}',
-        `$bn="$tp\\"+${psQ(bundleName)};q "Bad bundle." ('bundle','verify',$bn)`,
+        '$tp="$env:TEMP\\kb-$([guid]::NewGuid())";Expand-Archive $zp $tp -Force',
+        '$of="$tp\\bridge-origin.txt";if(!(lp $of)){f "Missing identity"}',
+        'if(((gc $of) -replace \'(\\.git)?/*$\',\'\') -cne $nu){f "Wrong ZIP"}',
+        `$bn="$tp\\"+${psQ(bundleName)};q "Bad bundle" ('bundle','verify',$bn)`,
         's 3 5 "Fetch snapshot"',
-        'q "Missing branch." (\'fetch\',\'--no-tags\',$bn,$rr)',
-        '$in=rv "Bad FETCH_HEAD." \'FETCH_HEAD^{commit}\'',
-        'if(sr $rr){$ol=rv "Bad remote ref." $rr;if(!(mb $ol $in)){f "Old/divergent snapshot."}}else{$ol=$null}',
+        'q "Missing branch" (\'fetch\',\'--no-tags\',$bn,$rr)',
+        '$in=o "Bad FETCH_HEAD" (\'rev-parse\',\'--verify\',\'FETCH_HEAD^{commit}\')',
+        'if(sr $rr){$ol=o "Bad remote ref" (\'rev-parse\',\'--verify\',$rr);if(!(mb $ol $in)){f "Old/divergent snapshot"}}else{$ol=$null}',
         's 4 5 "Integrate $br"',
-        '$cl="Green";$mg="";$ds=""',
+        '$cl="Green"',
         'if(sr $rh){',
-        'q "Checkout fail." (\'checkout\',\'-q\',$br);$loc=rv "Bad HEAD." \'HEAD\'',
-        'if($loc -eq $in){$mg="✔ $br up to date.";$ds="0 new"}',
-        'elseif(mb $loc $in){$ic=rc "${loc}..${in}";q "FF fail." (\'merge\',\'-q\',\'--ff-only\',$in);$mg="✔ Imported $br (FF).";$ds="$ic integrated"}',
-        'elseif(mb $in $loc){$lc=rc "${in}..${loc}";$cl="Yellow";$mg="! Synced origin/$br; local $br ahead ($lc).";$ds="0 in | $lc local"}',
+        'q "Checkout fail" (\'checkout\',\'-q\',$br);$loc=o "Bad HEAD" (\'rev-parse\',\'--verify\',\'HEAD\')',
+        'if($loc -eq $in){$mg="✔ Up to date";$ds="0 new"}',
+        'elseif(mb $loc $in){$ic=rc "${loc}..${in}";q "FF fail" (\'merge\',\'-q\',\'--ff-only\',$in);$mg="✔ Imported $br (FF)";$ds="$ic integrated"}',
+        'elseif(mb $in $loc){$lc=rc "${in}..${loc}";$cl="Yellow";$mg="! Synced; local ahead ($lc)";$ds="0 in | $lc local"}',
         'else{$ic=rc "${loc}..${in}";$lc=rc "${in}..${loc}"',
-        'if((c (\'merge\',\'-q\',\'--no-edit\',$in)) -eq 0){$mg="✔ Merged snapshot into $br.";$ds="$ic in | $lc local"}',
+        'if((c (\'merge\',\'-q\',\'--no-edit\',$in)) -eq 0){$mg="✔ Merged into $br";$ds="$ic in | $lc local"}',
         'else{$cf=o "" (\'diff\',\'--name-only\',\'--diff-filter=U\')',
         'p "! Merge conflict. Merge state kept." Yellow',
         'if($cf){$cf -split "`r?`n"|?{$_}|%{p "  Conflict: $_"}}',
         'p "! Resolve in Android Studio (Git -> Resolve Conflicts) & commit." Yellow',
-        'p "  ZIP: $zp | $(el)";f "Resolve conflicts in Android Studio."}',
+        'p "  ZIP: $zp | $(el)";f "Resolve conflicts in Android Studio"}',
         '}',
-        '}else{$ic=rc $in;q "Branch fail." (\'checkout\',\'-q\',\'-b\',$br,$in);$mg="✔ Imported $br (new).";$ds="$ic integrated"}',
+        '}else{$ic=rc $in;q "Branch fail" (\'checkout\',\'-q\',\'-b\',$br,$in);$mg="✔ Imported $br (new)";$ds="$ic integrated"}',
         's 5 5 "Sync & cleanup"',
         '$z=if($ol){$ol}else{"0"*$in.Length}',
-        'q "Tracking changed." (\'update-ref\',\'-m\',\'Git Bridge: import\',$rr,$in,$z)',
-        'q "Upstream fail." (\'branch\',"--set-upstream-to=origin/$br",$br)',
+        'q "Tracking changed" (\'update-ref\',\'-m\',\'Git Bridge: import\',$rr,$in,$z)',
+        'q "Upstream fail" (\'branch\',"--set-upstream-to=origin/$br",$br)',
         'ri $zp -Force;$kz=0',
         'p $mg $cl;p "  $ds | $(el)"',
         '}finally{if($tp -and (lp $tp)){ri $tp -Recurse -Force -EA 0}}',
@@ -713,71 +719,73 @@
       ]).join('\n');
     }
 
-    function vdiRepoSetupLines(proj, username, branch, zipName) {
+    function vdiRepoSetupLines(proj, username, branch) {
       const psQ = v => "'" + v.replace(/'/g, "''") + "'";
       return [
-        `$rp=${psQ('C:\\Users\\' + username + '\\' + proj.folder)};$eo=${psQ(proj.cloneUrl)};$br=${psQ(branch)};$zp=${psQ('C:\\Users\\' + username + '\\Downloads\\' + zipName)};$rh="refs/heads/$br";$rr="refs/remotes/origin/$br";$cr='credential.protectUnencryptedRemotes=false'`
+        `$u=${psQ('C:\\Users\\' + username)};if(!(lp $u)){$u=$ep};$rp="$u\\"+${psQ(proj.folder)};$eo=${psQ(proj.cloneUrl)};$nu=$eo -replace '(\\.git)?/*$','';$br=${psQ(branch)};$rh="refs/heads/$br";$rr="refs/remotes/origin/$br"`
       ];
     }
 
     function vdiEnsureRepoLines() {
       return [
-        'if(!(lp $rp)){g "Clone fail." (\'clone\',$eo,$rp)}',
+        'if(!(lp $rp)){g "Clone fail" (\'clone\',$eo,$rp)}',
         'cd $rp',
-        'if((nrm (o "No origin." (\'remote\',\'get-url\',\'origin\'))) -cne (nrm $eo)){f "VDI origin mismatch."}',
-        'if((o "History fail." (\'rev-parse\',\'--is-shallow-repository\')) -eq \'true\'){g "Unshallow fail." (\'fetch\',\'--unshallow\',\'origin\')}'
+        'if(((o "No origin" (\'remote\',\'get-url\',\'origin\')) -replace \'(\\.git)?/*$\',\'\') -cne $nu){f "Origin mismatch"}',
+        'if((o "History fail" (\'rev-parse\',\'--is-shallow-repository\')) -eq \'true\'){g "Unshallow fail" (\'fetch\',\'--unshallow\',\'origin\')}'
       ];
     }
 
     function vdiPushCommand(proj, username, branch, bundleName, zipName) {
       const psQ = v => "'" + v.replace(/'/g, "''") + "'";
+      const stem = zipName.replace(/\.zip$/i, '');
+      const zipRe = '^' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: \\(\\d+\\))?\\.zip$';
       return [
         '&{',
         "$ErrorActionPreference='Stop'"
-      ].concat(psGitHelper({ needG: true, needC: true, needT: true })).concat([
+      ].concat(psGitHelper({ needG: true, needC: true, needT: true, needFz: true })).concat([
         'try{'
-      ]).concat(vdiRepoSetupLines(proj, username, branch, zipName)).concat([
-        's 1 5 "Check ZIP"',
-        'q "Bad branch." (\'check-ref-format\',$rh)',
-        'if(!(lp $zp)){f "No ZIP: $zp"};$kz=1',
-        '$tp="$([IO.Path]::GetTempPath())kb-$([guid]::NewGuid())";Expand-Archive $zp $tp -Force',
-        '$of="$tp\\bridge-origin.txt";if((lp $of) -and ((nrm (gc $of)) -cne (nrm $eo))){f "Wrong ZIP."}',
-        `$bn="$tp\\"+${psQ(bundleName)};if(!(lp $bn)){f "No bundle."}`,
-        's 2 5 "Prep VDI repo"'
+      ]).concat(vdiRepoSetupLines(proj, username, branch)).concat([
+        's 1 5 "ZIP"',
+        'q "Bad branch" (\'check-ref-format\',$rh)',
+        `$zp=fz ${psQ(stem)} ${psQ(zipRe)} "$u\\Downloads";$kz=1`,
+        '$tp="$env:TEMP\\kb-$([guid]::NewGuid())";Expand-Archive $zp $tp -Force',
+        '$of="$tp\\bridge-origin.txt";if((lp $of) -and (((gc $of) -replace \'(\\.git)?/*$\',\'\') -cne $nu)){f "Wrong ZIP"}',
+        `$bn="$tp\\"+${psQ(bundleName)};if(!(lp $bn)){f "No bundle"}`,
+        's 2 5 "Repo"'
       ]).concat(vdiEnsureRepoLines()).concat([
-        's 3 5 "Verify & fetch"',
-        'q "Bad bundle." (\'bundle\',\'verify\',$bn)',
-        'q "Missing $br." (\'fetch\',\'--no-tags\',$bn,$rh)',
-        '$in=rv "Bad FETCH_HEAD." \'FETCH_HEAD^{commit}\'',
+        's 3 5 "Fetch"',
+        'q "Bad bundle" (\'bundle\',\'verify\',$bn)',
+        'q "Missing $br" (\'fetch\',\'--no-tags\',$bn,$rh)',
+        '$in=o "Bad FETCH_HEAD" (\'rev-parse\',\'--verify\',\'FETCH_HEAD^{commit}\')',
         '$lc=c (\'ls-remote\',\'--exit-code\',\'--heads\',\'origin\',$rh);$rm=$null',
-        'if($lc -eq 0){g "Fetch fail." (\'fetch\',\'--no-tags\',\'origin\',"+${rh}:${rr}");$rm=rv "Bad remote." $rr}elseif($lc -ne 2){f "GitLab error."}',
-        's 4 5 "Merge & push"',
-        '$pt=$null;$cl="Green";$mg="✔ Pushed $br.";$ds="";$cf=""',
-        'if(!$rm){$hc=rc $in;$pt=$in;$mg="✔ Created $br.";$ds="$hc pushed"}',
-        'elseif($in -eq $rm){$mg="✔ GitLab $br up to date.";$ds="0 new"}',
-        'elseif(mb $rm $in){$hc=rc "${rm}..${in}";$pt=$in;$ds="$hc pushed"}',
-        'elseif(mb $in $rm){$rc2=rc "${in}..${rm}";$cl="Yellow";$mg="! GitLab $br ahead ($rc2); run Pull.";$ds="0 pushed"}',
+        'if($lc -eq 0){g "Fetch fail" (\'fetch\',\'--no-tags\',\'origin\',"+${rh}:${rr}");$rm=o "Bad remote" (\'rev-parse\',\'--verify\',$rr)}elseif($lc -ne 2){f "GitLab err"}',
+        's 4 5 "Sync"',
+        '$pt=$null;$cl="Green"',
+        'if(!$rm){$hc=rc $in;$pt=$in;$mg="✔ Created $br";$ds="$hc pushed"}',
+        'elseif($in -eq $rm){$mg="✔ Up to date";$ds="0 new"}',
+        'elseif(mb $rm $in){$hc=rc "${rm}..${in}";$pt=$in;$mg="✔ Pushed $br";$ds="$hc pushed"}',
+        'elseif(mb $in $rm){$rc2=rc "${in}..${rm}";$cl="Yellow";$mg="! Ahead ($rc2); pull";$ds="0 pushed"}',
         'else{',
         '$hc=rc "${rm}..${in}";$rc2=rc "${in}..${rm}"',
-        '$wt="$tp\\wt";q "Worktree fail." (\'worktree\',\'add\',\'-q\',\'--detach\',$wt,$in)',
-        'function _u([string]$k,$d){$v=o "" (\'config\',"user.$k");if(!$v){$v=o "" (\'log\',\'-1\',"--format=%a$($k[0])",$in)};if(!$v){$d}else{$v}};$an=_u name Bridge;$ae=_u email b@k.io',
-        'function wm([string[]]$x=@()){c (@(\'-C\',$wt,\'-c\',"user.name=$an",\'-c\',"user.email=$ae",\'merge\',\'-q\',\'--no-edit\')+$x+@($rm))}',
-        'if((wm) -eq 0){$mg="✔ Merged & pushed $br.";$ds="$hc host+$rc2 GitLab"}',
+        '$wt="$tp\\wt";q "WT fail" (\'worktree\',\'add\',\'-q\',\'--detach\',$wt,$in)',
+        'function _u($k,$d){$v=o "" (\'config\',"user.$k");if(!$v){$v=o "" (\'log\',\'-1\',"--format=%a$($k[0])",$in)};if($v){$v}else{$d}};$an=_u name Bridge;$ae=_u email b@k.io',
+        'function wm($x=@()){c (@(\'-C\',$wt,\'-c\',"user.name=$an",\'-c\',"user.email=$ae",\'merge\',\'-q\',\'--no-edit\')+$x+@($rm))}',
+        'if((wm) -eq 0){$mg="✔ Merged & pushed";$ds="$hc+$rc2 merged"}',
         'else{',
         '$cf=o "" (\'-C\',$wt,\'diff\',\'--name-only\',\'--diff-filter=U\')',
         '$null=t (\'-C\',$wt,\'merge\',\'--abort\')',
-        'if((wm (\'-X\',\'ours\')) -ne 0){f "Conflict error."}',
-        '$cl="Yellow";$mg="! Merged (host kept) & pushed $br.";$ds="$hc host+$rc2 GitLab"',
+        'if((wm (\'-X\',\'ours\')) -ne 0){f "Conflict"}',
+        '$cl="Yellow";$mg="! Merged (host won)";$ds="$hc+$rc2 merged"',
         '}',
-        '$pt=rv "Bad HEAD." \'HEAD\' $wt',
+        '$pt=o "Bad HEAD" (\'-C\',$wt,\'rev-parse\',\'--verify\',\'HEAD\')',
         '}',
-        'if($pt){g "Push fail." (\'push\',\'origin\',"${pt}:${rh}")}',
-        's 5 5 "Cleanup"',
+        'if($pt){g "Push fail" (\'push\',\'origin\',"${pt}:${rh}")}',
+        's 5 5 "Done"',
         'ri $zp -Force;$kz=0',
         'p $mg $cl;if($cf){$cf -split "`r?`n"|?{$_}|%{p "  Kept: $_"}};p "  $ds | $(el)"',
         '}finally{',
-        'if($wt -and (lp $wt)){$null=t (\'-C\',$rp,\'worktree\',\'remove\',\'-f\',$wt)}',
         'if($tp -and (lp $tp)){ri $tp -Recurse -Force -EA 0}',
+        'if($wt){$null=t (\'-C\',$rp,\'worktree\',\'prune\')}',
         '}',
         '}'
       ]).join('\n');
@@ -788,11 +796,12 @@
       return [
         '&{',
         "$ErrorActionPreference='Stop'"
-      ].concat(psGitHelper({ needG: true, needC: true })).concat([
+      ].concat(psGitHelper({ needG: true, needC: true, needDl: true })).concat([
         'try{'
-      ]).concat(vdiRepoSetupLines(proj, username, branch, zipName)).concat([
-        's 1 4 "Prep VDI repo"',
-        'q "Bad branch." (\'check-ref-format\',$rh)'
+      ]).concat(vdiRepoSetupLines(proj, username, branch)).concat([
+        `$d=dl;if((lp "$u\\Downloads") -and ($d -eq "$ep\\Downloads")){$d="$u\\Downloads"};$zp="$d\\"+${psQ(zipName)}`,
+        's 1 4 "Prep repo"',
+        'q "Bad branch" (\'check-ref-format\',$rh)'
       ]).concat(vdiEnsureRepoLines()).concat([
         's 2 4 "Fetch $br"',
         '$lc=c (\'ls-remote\',\'--exit-code\',\'--heads\',\'origin\',$rh)',
@@ -801,7 +810,7 @@
         'g "Fetch fail. No ZIP created." (\'fetch\',\'--no-tags\',\'origin\',"+${rh}:${rr}")',
         '$cc=rc $rr',
         's 3 4 "Create bundle"',
-        '$tp="$([IO.Path]::GetTempPath())kb-$([guid]::NewGuid())";$null=ni $tp -ItemType Directory',
+        '$tp="$env:TEMP\\kb-$([guid]::NewGuid())";$null=ni $tp -ItemType Directory',
         `$bn="$tp\\"+${psQ(bundleName)}`,
         'q "Bundle fail. No ZIP created." (\'bundle\',\'create\',\'-q\',$bn,$rr)',
         'q "Bad bundle. No ZIP created." (\'bundle\',\'verify\',$bn)',
