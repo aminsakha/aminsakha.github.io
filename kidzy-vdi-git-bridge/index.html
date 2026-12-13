@@ -215,7 +215,7 @@
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
             Kidzy VDI Git Bridge
             <span id="headerBadge" class="text-[14px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Auto-Unzip &amp; Push</span>
-            <span class="text-[11px] font-mono text-slate-400">v2.5</span>
+            <span class="text-[11px] font-mono text-slate-400">v2.6</span>
           </h1>
           <p id="environmentDescription" class="text-xs text-slate-300 mt-1.5 hidden sm:block">Automated air-gapped commit transport between Mac &amp; Windows Horizon VDI</p>
         </div>
@@ -636,7 +636,7 @@
         lines.push(tLine);
       }
       if (needDl) lines.push('function dl{try{$d=(New-Object -Com Shell.Application).NameSpace(\'shell:Downloads\').Self.Path;if($d -and (lp $d)){return $d}}catch{};"$ep\\Downloads"}');
-      if (needFz) lines.push('function fz($b,$d){$k=try{$s=New-Object -Com Shell.Application;\'Downloads\',\'Desktop\',\'Personal\'|%{$s.NameSpace("shell:$_").Self.Path}}catch{};$dr=@(gdr -PSP FileSystem|%{"$($_.Root)Downloads"});$ds=@(@($k)+$d+"$ep\\Downloads"+"$ep\\Desktop"+"$ep\\OneDrive\\Downloads"+$dr|?{$_ -and (lp $_)}|select -u);$re=\'^\'+[regex]::Escape($b)+\'([ _-]?\\(?\\d+\\)?| - Copy)?\\.zip$\';$f=@(if($ds){gci $ds \'*.zip\' -File -Recurse -Depth 3 -EA 0}|sort LastWriteTime);$h=@($f|?{$_.Name -match $re});if($h){return $h[-1].FullName};$z=($f|select -l 5|% Name)-join\',\';p "  In: $($ds -join \';\')";if($z){p "  Saw: $z"};$q=try{(Read-Host "  ZIP path").Trim(\'"\',"\'",\' \')}catch{};if($q -and (lp $q)){return $q};f "No $b.zip"}');
+      if (needFz) lines.push('function fz($b,$d){$k=try{$s=New-Object -Com Shell.Application;\'Downloads\',\'Desktop\',\'Personal\'|%{$s.NameSpace("shell:$_").Self.Path}}catch{};$dr=@(gdr -PSP FileSystem|%{"$($_.Root)Downloads"});$ds=@(@($k)+$d+"$ep\\Downloads"+"$ep\\Desktop"+"$ep\\OneDrive\\Downloads"+$dr|?{$_ -and (lp $_)}|select -u);$re=\'^\'+[regex]::Escape($b)+\'([ _-]?\\(?\\d+\\)?| - Copy)?\\.zip$\';$f=@(if($ds){gci $ds \'*.zip\' -File -Recurse -Depth 3 -EA 0|sort LastWriteTime});$h=@($f|?{$_.Name -match $re});if($h){return $h[-1].FullName};$z=($f|select -l 5|% Name)-join\',\';p "  In: $($ds -join \';\')";if($z){p "  Saw: $z"};$q=try{(Read-Host "  ZIP path").Trim(\'"\',"\'",\' \')}catch{};if($q -and (lp $q)){return $q};f "No $b.zip"}');
       return lines;
     }
 
